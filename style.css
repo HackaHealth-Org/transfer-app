@@ -1,0 +1,117 @@
+/* Matches hackahealth.ch (Squarespace): black header bar with the logo and uppercase
+   letter-spaced navigation, a photo banner with a light white title, Nunito text,
+   outlined uppercase buttons, thin grey dividers, a light grey bar and a dark footer.
+   Colours sampled from the site on 2026-12-21. */
+:root {
+  --text: #272727;
+  --muted: #5a5a5a;
+  --bg: #ffffff;
+  --header: #000000;
+  --divider: #dedede;
+  --bar: #f0f0f0;
+  --footer: #201a16;
+  --footer-text: #b5aea8; /* 7.9:1 on the footer */
+  --link: #a8461a;        /* HackaHealth orange, darkened for 5.9:1 on white */
+  --focus: #1a5fb4;
+  font-family: "Nunito", "Helvetica Neue", Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.7;
+  letter-spacing: .02em;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-size: 1.0625rem; font-weight: 400; }
+
+.skip { position: absolute; left: -999px; top: 0; background: #fff; color: #000; padding: .5rem 1rem; z-index: 10; }
+.skip:focus { left: 1rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* Header bar */
+.site-header {
+  background: var(--header);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+  padding: 1.25rem 1.75rem;
+}
+.site-header img { display: block; height: auto; max-width: 200px; }
+.site-header ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
+.site-header nav a {
+  color: #fff; text-decoration: none; text-transform: uppercase;
+  font-size: .8rem; letter-spacing: .18em; font-weight: 400;
+}
+.site-header nav a:hover { color: #cfcfcf; }
+.site-header :focus-visible { outline-color: #fff; }
+
+/* Photo banner, like the page banners on hackahealth.ch */
+.hero {
+  min-height: 190px; display: flex; align-items: center;
+  padding: 2rem max(1.75rem, calc((100% - 58rem) / 2));
+  background: linear-gradient(rgba(30, 20, 25, .55), rgba(30, 20, 25, .55)),
+    url("https://images.squarespace-cdn.com/content/v1/5e3fe0cef6716e2a49e5981c/1581254683001-JERMEEKAYHUFCTZWVZ3B/picture_20.jpg?format=1500w") center 30% / cover no-repeat;
+}
+.hero-title { margin: 0; color: #fff; font-weight: 300; font-size: clamp(2.4rem, 6vw, 4.5rem); line-height: 1.1; letter-spacing: .01em; }
+
+/* Content */
+main { max-width: 46rem; margin: 0 auto; padding: 3.5rem 1.5rem 3rem; }
+main:focus { outline: none; }
+h1 { font-weight: 300; font-size: 2.4rem; line-height: 1.2; text-align: center; margin: 0 0 1.75rem; letter-spacing: .01em; }
+h1:focus { outline: none; }
+h2 { font-weight: 300; font-size: 1.7rem; text-align: center; margin: 3rem 0 1rem; }
+section { padding-bottom: 1rem; }
+p, li { font-size: 1rem; }
+a { color: var(--link); text-underline-offset: .15em; }
+strong { font-weight: 700; }
+code { font-family: inherit; font-weight: 600; background: #f4f1ee; padding: .05em .35em; border-radius: 2px; }
+ol { padding-left: 1.4rem; }
+ol li { margin-bottom: .4rem; }
+hr, .divider { border: 0; border-top: 1px solid var(--divider); margin: 2.5rem 0; }
+
+.banner { background: #fff4d6; border-left: 4px solid #a87700; padding: .6rem .9rem; margin: 0 0 2rem; }
+.hint { color: var(--muted); font-size: .92rem; text-align: center; }
+
+/* Outlined uppercase buttons, like "EDUCATION" / "HACKATHONS" on the home page */
+button {
+  font: inherit; font-size: .9rem; font-weight: 600; text-transform: uppercase; letter-spacing: .18em;
+  cursor: pointer; padding: 1.05rem 2.4rem; border-radius: 0;
+  border: 2px solid var(--text); background: #fff; color: var(--text);
+}
+button:hover { background: var(--text); color: #fff; }
+button.primary { background: var(--text); color: #fff; }
+button.primary:hover { background: #000; }
+button:disabled, button:disabled:hover { opacity: .45; cursor: not-allowed; background: #fff; color: var(--text); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin: 2rem 0; }
+#btn-signin { display: block; margin: 2.25rem auto .75rem; }
+
+.summary-box { border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); padding: 1.25rem 0; margin: 1.5rem 0; text-align: center; }
+.summary-box p { margin: .35rem 0; }
+
+details { margin: 1.25rem 0; }
+summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
+.table-wrap { max-height: 22rem; overflow: auto; border: 1px solid var(--divider); }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--divider); vertical-align: top; }
+thead th { position: sticky; top: 0; background: #f7f7f7; font-weight: 600; }
+td.path { color: var(--muted); }
+
+progress { width: 100%; height: 1.2rem; accent-color: var(--text); }
+
+/* Grey bar and dark footer */
+.social-bar { background: var(--bar); text-align: center; padding: 1.4rem 1rem; font-size: .95rem; }
+.social-bar p { margin: 0; }
+.site-footer { background: var(--footer); color: var(--footer-text); text-align: center; padding: 3.5rem 1.25rem; font-size: .88rem; }
+.site-footer p { margin: .4rem 0; }
+.site-footer a { color: #e8e2dc; }
+.site-footer :focus-visible { outline-color: #fff; }
+
+@media (max-width: 640px) {
+  .site-header { justify-content: center; }
+  h1 { font-size: 1.9rem; }
+  button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Screenshot of Google's warning */
+.shot { margin: 1.75rem 0; }
+.shot img { display: block; width: 60%; min-width: 280px; max-width: 100%; height: auto; margin: 0 auto; border: 1px solid var(--divider); }
+.shot figcaption { color: var(--muted); font-size: .92rem; text-align: center; margin-top: .5rem; }

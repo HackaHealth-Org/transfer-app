@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hand over your HackaHealth files – HackaHealth</title>
+  <meta name="description" content="Hand over ownership of your files in the HackaHealth Google Drive folders to the association.">
+  <link rel="icon" href="https://images.squarespace-cdn.com/content/v1/5e3fe0cef6716e2a49e5981c/1581268190053-ZSFFU81K4CUNKPWY6DZJ/HackaHealth_Logo_black.png?format=100w">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a href="https://www.hackahealth.ch" class="logo-link">
+      <img src="https://images.squarespace-cdn.com/content/v1/5e3fe0cef6716e2a49e5981c/1581268190053-ZSFFU81K4CUNKPWY6DZJ/HackaHealth_Logo_black.png?format=500w" alt="HackaHealth home page" width="200" height="52">
+    </a>
+    <nav aria-label="HackaHealth website">
+      <ul>
+        <li><a href="https://www.hackahealth.ch/about-us">About us</a></li>
+        <li><a href="https://www.hackahealth.ch/news-en">News</a></li>
+        <li><a href="https://www.hackahealth.ch/contact-en">Contact us</a></li>
+      </ul>
+    </nav>
+  </header>
+  <div class="hero" role="presentation">
+    <p class="hero-title" aria-hidden="true">File handover</p>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <p id="run-banner" class="banner" hidden></p>
+
+    <!-- Step 1: introduction and sign-in -->
+    <section id="step-intro" aria-labelledby="h-intro">
+      <h1 id="h-intro">Hand over your HackaHealth files</h1>
+      <p>HackaHealth is moving its Google Drive folders into one shared drive that belongs to the association. Some files in these folders still belong to your own Google account. Only you can hand them over.</p>
+      <p>This page does it for you in one click:</p>
+      <ol>
+        <li>You sign in with the Google account that owns the files.</li>
+        <li>You see a list of your files in the HackaHealth folders. Nothing else is touched.</li>
+        <li>You click <strong>Hand over</strong>. Your files go to <code id="target-intro">transfer@hackahealth.ch</code>, the association's handover account.</li>
+      </ol>
+      <p>Your files stay in their folders, links keep working, and you keep edit access.</p>
+      <p><strong>Google shows two screens before you come back here.</strong> That's expected for a small association. We never ask for your password: you only sign in on Google's own page.</p>
+      <figure class="shot">
+        <img src="img/google-warning.png" width="1182" height="736" alt="Google's screen 'Google hasn't verified this app'. The link 'Continue' at the bottom left is marked with 'Click here'. Don't click 'Back to safety' on the right.">
+        <figcaption>Screen 1: "Google hasn't verified this app". Click <strong>Continue</strong> at the bottom left, not "Back to safety".</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/google-consent.png" width="1172" height="1297" alt="Google's screen 'HackaHealth file handover wants access to your Google Account', showing your Gmail address. The 'Continue' button at the bottom right is marked with 'Click here'.">
+        <figcaption>Screen 2: "HackaHealth file handover wants access to your Google Account". Check your address, then click <strong>Continue</strong> at the bottom right.</figcaption>
+      </figure>
+      <p>Not sure? Read <a id="info-link" href="#">why we ask and how it works</a>, or do it by hand with the steps there.</p>
+      <button type="button" id="btn-signin" class="primary" disabled>Sign in with Google</button>
+      <p id="signin-hint" class="hint">Loading Google sign-in …</p>
+    </section>
+
+    <!-- Step 2: scanning -->
+    <section id="step-scan" aria-labelledby="h-scan" hidden>
+      <h1 id="h-scan">Looking for your files</h1>
+      <p>Signed in as <strong class="who"></strong>.</p>
+      <p id="scan-status" role="status" aria-live="polite">Starting …</p>
+    </section>
+
+    <!-- Step 3: list before the click -->
+    <section id="step-list" aria-labelledby="h-list" hidden>
+      <h1 id="h-list">Your files in the HackaHealth folders</h1>
+      <p>Signed in as <strong class="who"></strong>.</p>
+      <div id="list-summary"></div>
+      <details id="list-ready-wrap">
+        <summary>Show the files that will be handed over</summary>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Files that will be handed over">
+          <table>
+            <caption class="visually-hidden">Files that will be handed over</caption>
+            <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Folder</th></tr></thead>
+            <tbody id="list-ready"></tbody>
+          </table>
+        </div>
+      </details>
+      <details id="list-blocked-wrap" hidden>
+        <summary>Show the files we can't hand over yet</summary>
+        <p>The association's handover account can't edit the folder these files are in yet. If it took them now, they would leave their folder. We fix the folders on our side and ask you again later.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Files we can't hand over yet">
+          <table>
+            <caption class="visually-hidden">Files we can't hand over yet</caption>
+            <thead><tr><th scope="col">Name</th><th scope="col">Folder</th><th scope="col">Reason</th></tr></thead>
+            <tbody id="list-blocked"></tbody>
+          </table>
+        </div>
+      </details>
+      <div class="actions">
+        <button type="button" id="btn-go" class="primary">Hand over</button>
+        <button type="button" id="btn-signout" class="secondary">Sign out</button>
+      </div>
+      <p id="dry-note" class="hint" hidden>Dry run: this page only lists files and changes nothing.</p>
+    </section>
+
+    <!-- Step 4: progress -->
+    <section id="step-run" aria-labelledby="h-run" hidden>
+      <h1 id="h-run">Handing over your files</h1>
+      <p>Please keep this page open until it's done.</p>
+      <progress id="run-progress" max="100" value="0" aria-labelledby="h-run"></progress>
+      <p id="run-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Step 5: result -->
+    <section id="step-done" aria-labelledby="h-done" hidden>
+      <h1 id="h-done">Done</h1>
+      <div id="done-summary"></div>
+      <div id="done-failed" hidden>
+        <h2>Files that didn't work</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Files that didn't work">
+          <table>
+            <caption class="visually-hidden">Files that didn't work</caption>
+            <thead><tr><th scope="col">Name</th><th scope="col">Folder</th><th scope="col">Error</th></tr></thead>
+            <tbody id="list-failed"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-retry" class="primary">Try these again</button>
+          <button type="button" id="btn-csv" class="secondary">Download the list (CSV)</button>
+        </div>
+      </div>
+      <p>You can remove this app's access to your Google account at any time under <a href="https://myaccount.google.com/connections">Google Account → Third-party apps</a>. Or click <strong>Sign out</strong>, which removes it now.</p>
+      <div class="actions"><button type="button" id="btn-signout2" class="secondary">Sign out</button></div>
+    </section>
+
+    <!-- Errors -->
+    <section id="step-error" aria-labelledby="h-error" hidden>
+      <h1 id="h-error">Something went wrong</h1>
+      <p id="error-text"></p>
+      <p>Please write to <a class="contact" href="#"></a> and tell us what you saw. Nothing was changed unless the page said so.</p>
+    </section>
+  </main>
+
+  <div class="social-bar">
+    <p>Questions? Write to <a class="contact" href="#"></a></p>
+  </div>
+  <footer class="site-footer">
+    <p>HackaHealth · association under Swiss law · <a href="https://www.hackahealth.ch">hackahealth.ch</a></p>
+    <p>This page runs only in your browser. It talks to Google Drive directly and sends your data nowhere else. <a href="https://github.com/HackaHealth-Org/transfer-app">Source code</a></p>
+  </footer>
+</body>
+</html>
