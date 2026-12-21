@@ -181,29 +181,75 @@
 
   // ---------- actions ----------
   // Owner: make TARGET a pending owner (adds TARGET as editor first if needed).
-  async function requestOwnership(item) {
+  // Some files have "limited access" (they don't take over the folder's sharing), and
+  // TARGET may already be a direct viewer there. A single PATCH to writer + pendingOwner
+  // then answers OK without keeping the request (seen in Test 2). So: change the role
+  // first, then ask for ownership, read the file back, and fall back to a fresh share.
+  async function targetPermission(fileId) {
     const target = run.TARGET.toLowerCase();
-    const r = await api(`/files/${item.id}/permissions`, { query: { fields: "permissions(id, type, role, emailAddress, pendingOwner)", supportsAllDrives: "true" } });
-    const p = (r.permissions || []).find((x) => x.type === "user" && (x.emailAddress || "").toLowerCase() === target);
+    const r = await api(`/files/${fileId}/permissions`, { query: { fields: "permissions(id, type, role, emailAddress, pendingOwner)", supportsAllDrives: "true" } });
+    return (r.permissions || []).find((x) => x.type === "user" && (x.emailAddress || "").toLowerCase() === target);
+  }
+
+  async function addPendingOwner(fileId) {
+    await api(`/files/${fileId}/permissions`, {
+      method: "POST",
+      query: { sendNotificationEmail: "false" },
+      body: { type: "user", role: "writer", emailAddress: run.TARGET, pendingOwner: true },
+    });
+  }
+
+  async function requestOwnership(item) {
+    let p = await targetPermission(item.id);
     if (p && p.pendingOwner) return; // already requested
-    if (p) {
-      await api(`/files/${item.id}/permissions/${p.id}`, { method: "PATCH", body: { role: "writer", pendingOwner: true } });
+    if (!p) {
+      await addPendingOwner(item.id);
     } else {
-      await api(`/files/${item.id}/permissions`, {
-        method: "POST",
-        query: { sendNotificationEmail: "false" },
-        body: { type: "user", role: "writer", emailAddress: run.TARGET, pendingOwner: true },
-      });
+      if (p.role !== "writer") {
+        await api(`/files/${item.id}/permissions/${p.id}`, { method: "PATCH", body: { role: "writer" } });
+      }
+      await api(`/files/${item.id}/permissions/${p.id}`, { method: "PATCH", body: { role: "writer", pendingOwner: true } });
+    }
+    p = await targetPermission(item.id);
+    if (p && p.pendingOwner) return;
+    // Fallback: remove TARGET's share on this file and add it again as pending owner.
+    try {
+      if (p) await api(`/files/${item.id}/permissions/${p.id}`, { method: "DELETE" });
+      await addPendingOwner(item.id);
+      p = await targetPermission(item.id);
+    } catch (_) {
+      p = null;
+    }
+    if (!(p && p.pendingOwner)) {
+      throw new Error("Google didn't keep the handover for this file. We'll look at it with you.");
     }
   }
 
-  // TARGET: accept a pending ownership request.
+  // TARGET: accept a pending ownership request, then check that it took effect.
   async function acceptOwnership(item) {
     await api(`/files/${item.id}/permissions/${me.permissionId}`, {
       method: "PATCH",
       query: { transferOwnership: "true" },
       body: { role: "owner" },
     });
+    const f = await api(`/files/${item.id}`, { query: { fields: "owners(emailAddress)", supportsAllDrives: "true" } });
+    const owners = (f.owners || []).map((o) => (o.emailAddress || "").toLowerCase());
+    if (!owners.includes(run.TARGET.toLowerCase())) {
+      throw new Error("Google didn't change the owner of this file. Try again later.");
+    }
+  }
+
+  // Keep the screen on while a run is going, so a phone doesn't lock and pause it.
+  let wakeLock = null;
+  async function keepAwake(on) {
+    try {
+      if (on && "wakeLock" in navigator && document.visibilityState === "visible") {
+        wakeLock = await navigator.wakeLock.request("screen");
+      } else if (!on && wakeLock) {
+        await wakeLock.release();
+        wakeLock = null;
+      }
+    } catch (_) { /* not supported or not allowed: the run still works */ }
   }
 
   // ---------- flow ----------
@@ -344,6 +390,10 @@
       }
     };
     report();
+    let running = true;
+    await keepAwake(true);
+    const onVisible = () => { if (running && document.visibilityState === "visible") keepAwake(true); };
+    document.addEventListener("visibilitychange", onVisible);
     async function worker() {
       while (queue.length) {
         const item = queue.shift();
@@ -359,6 +409,9 @@
       }
     }
     await Promise.all(Array.from({ length: Math.min(WORKERS, total) }, worker));
+    running = false;
+    document.removeEventListener("visibilitychange", onVisible);
+    await keepAwake(false);
     renderDone(total);
   }
 
