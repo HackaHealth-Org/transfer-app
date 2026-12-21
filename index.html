@@ -39,14 +39,18 @@
     <section id="step-intro" aria-labelledby="h-intro">
       <h1 id="h-intro">Hand over your HackaHealth files</h1>
       <p>HackaHealth is moving its Google Drive folders into one shared drive that belongs to the association. Some files in these folders still belong to your own Google account. Only you can hand them over.</p>
-      <p>This page does it for you in one click:</p>
+      <p><strong>When you sign in, Google shows two screens. Click Continue on both.</strong> We never ask for your password: you only sign in on Google's own page. The screens are shown below.</p>
+      <button type="button" id="btn-signin" class="primary" disabled>Sign in with Google</button>
+      <p id="signin-hint" class="hint">Loading Google sign-in …</p>
+      <h2>How it works</h2>
       <ol>
         <li>You sign in with the Google account that owns the files.</li>
         <li>You see a list of your files in the HackaHealth folders. Nothing else is touched.</li>
         <li>You click <strong>Hand over</strong>. Your files go to <code id="target-intro">transfer@hackahealth.ch</code>, the association's handover account.</li>
       </ol>
       <p>Your files stay in their folders, links keep working, and you keep edit access.</p>
-      <p><strong>Google shows two screens before you come back here.</strong> That's expected for a small association. We never ask for your password: you only sign in on Google's own page.</p>
+      <h2>What Google shows you</h2>
+      <p>Both screens are expected for a small association's app.</p>
       <figure class="shot">
         <img src="img/google-warning.png" width="1182" height="736" alt="Google's screen 'Google hasn't verified this app'. The link 'Continue' at the bottom left is marked with 'Click here'. Don't click 'Back to safety' on the right.">
         <figcaption>Screen 1: "Google hasn't verified this app". Click <strong>Continue</strong> at the bottom left, not "Back to safety".</figcaption>
@@ -56,8 +60,6 @@
         <figcaption>Screen 2: "HackaHealth file handover wants access to your Google Account". Check your address, then click <strong>Continue</strong> at the bottom right.</figcaption>
       </figure>
       <p>Not sure? Read <a id="info-link" href="#">why we ask and how it works</a>, or do it by hand with the steps there.</p>
-      <button type="button" id="btn-signin" class="primary" disabled>Sign in with Google</button>
-      <p id="signin-hint" class="hint">Loading Google sign-in …</p>
     </section>
 
     <!-- Step 2: scanning -->
