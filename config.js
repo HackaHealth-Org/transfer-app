@@ -14,6 +14,37 @@ const MOVING_FOLDERS = [
   "1pddLz1BP8it09sf7FGDcYAmcU75GZscp", // Hackathons / Hackathon example folder
 ];
 
+// Project folders inside MOVING_FOLDERS. Many owners can open only their own project folder,
+// not the root above it, so the scan also starts here.
+const EXTRA_START_IDS = [
+  "1ywm4eNxAMtuOrLwtBLDnY2CiwOttkX3s",
+  "1DcoC5i8Xk-dPsASDUJyYE0fcQaFAQGKV",
+  "1H0pfOGE4y7vUEvoG9bc_PkqG1LeM4mbi",
+  "16VTBqIn1SqzLXP99tjOAukGjnCdr02FV",
+  "1SUZfPcKiBYzwBYns1z61qIR_GAdTfoXU",
+  "1brmqG3SEVS2AAaqkCtmbGF2donzGQMt2",
+  "10c6zr5mKCbni9aKpbO2fpDFNBZz2AoWM",
+  "1msZ9z-X7bQiFYds-zS142Zv-878AMaMD",
+  "15p4BEpTJOQMvK5WtdGoI7sItKX2y6cc0",
+  "1uvcJAV2QDOUqHl90d5QFkmgvcpUaBTsL",
+  "1A8HAQbqUa81CkguZB1DGE1xgpRHduvyq",
+  "10EEVIKi4f2fvkgk0BkdWVzJaGXfdpqVb",
+];
+
+// Items whose owner can't open the folder above them, so the app can't check that folder.
+// On 2026-12-22, transfer@ was confirmed as Editor on the folder above each of them.
+// The scan starts at each of them, and the app skips the folder check for these items only.
+const CHECKED_ITEM_IDS = [
+  "1cu_KCiICpLqqW78l78eElNP2a1zv2jhg",
+  "1AHaCQLCAPk1olXn8c4xIBXkgBig-gqWI",
+  "1Tgm8TW64qhk7FdKPl_ZH0dWWUsOa0FBr",
+  "1KKRGTsR7PVvHaMeg622UbX859zfCYWjv",
+  "1KfpseOxkwBSaDVVThnU9w7ApH2UIq2MD",
+  "1vLUttpvwUrd91z8pB1qxjYSYAuuiAVPF",
+  "1vLmFgKvMW3l6nHYmSQAWjSrBGcb3sytE",
+  "1Afb7sXucO7aDgn026dS9mtqoYIKAfkVx422wCfMwQs0",
+];
+
 window.HH_CONFIG = {
   // OAuth client of the Google Cloud project "HackaHealth Transfer" (type Web).
   CLIENT_ID: "376655332347-l3h79ajqg59q81sgq8bevfu94cdum6bm.apps.googleusercontent.com",
@@ -30,6 +61,8 @@ window.HH_CONFIG = {
       LABEL: "Local test",
       TARGET: "transfer@hackahealth.ch", // has folder access already; dry run never changes anything
       ROOT_FOLDER_IDS: MOVING_FOLDERS,
+      EXTRA_START_IDS,
+      CHECKED_ITEM_IDS,
       MAX_ITEMS: 10,
       DRY_RUN: true,
     },
@@ -46,6 +79,8 @@ window.HH_CONFIG = {
       LABEL: "",
       TARGET: "transfer@hackahealth.ch",
       ROOT_FOLDER_IDS: MOVING_FOLDERS,
+      EXTRA_START_IDS,
+      CHECKED_ITEM_IDS,
       MAX_ITEMS: 0,
       DRY_RUN: false,
     },

@@ -4,6 +4,8 @@
 // Modes:
 //   (default)      An owner hands over the files they own under ROOT_FOLDER_IDS to TARGET.
 //   ?mode=accept   Signed in as TARGET: accept all pending ownership requests under ROOT_FOLDER_IDS.
+// The scan also starts at EXTRA_START_IDS and CHECKED_ITEM_IDS (inside the roots), for
+// owners who can open their project folder but not the root above it.
 // Safeguards: only items under ROOT_FOLDER_IDS; list before any change; MAX_ITEMS cap;
 // DRY_RUN; an item is skipped if TARGET can't edit its folder (else Google moves it out
 // of the folder and leaves only a shortcut).
@@ -62,6 +64,7 @@
   let ready = [];         // items to act on
   let blocked = [];       // items skipped by the parent check
   let failed = [];        // items that failed in the run
+  let rootsMissed = 0;    // root folders this account couldn't open
   const folderPath = new Map();   // folderId -> "A / B / C"
   const parentOk = new Map();     // folderId -> Promise<{ok, reason}>
   const doneKey = () => `hh-handover:${runName}:${mode}:${me && me.emailAddress}`;
@@ -107,47 +110,74 @@
   }
 
   // ---------- scan ----------
-  // Walk down from the root folders. Returns every item below them with its folder path.
+  // Walk down from the root folders, then from the extra start points (project folders
+  // and checked items that owners can open even when they can't open the roots).
+  // Returns every item below them with its folder path. Sets rootsMissed.
   async function scan(onProgress) {
     const fields = "nextPageToken, files(id, name, mimeType, ownedByMe, parents, owners(emailAddress), capabilities(canAcceptOwnership))";
     const items = [];
-    const seen = new Set(); // an item with two parents in scope is listed once
-    let frontier = [];
-    for (const id of run.ROOT_FOLDER_IDS) {
+    const seen = new Set(); // an item with two parents in scope, or reached twice, is listed once
+    let foldersSeen = 0;
+    rootsMissed = 0;
+
+    // Open one start point (folder or file). Returns false if this account can't open it,
+    // else the IDs of folders to walk down from (none for a file or one already seen).
+    async function openStart(id) {
+      if (seen.has(id)) return [];
+      let f;
       try {
-        const f = await api(`/files/${id}`, { query: { fields: "id, name, mimeType, ownedByMe, parents, owners(emailAddress), capabilities(canAcceptOwnership)", supportsAllDrives: "true" } });
-        if (seen.has(f.id)) continue;
-        seen.add(f.id);
-        folderPath.set(f.id, f.name);
-        items.push({ ...f, path: "" });
-        frontier.push(f.id);
+        f = await api(`/files/${id}`, { query: { fields: "id, name, mimeType, ownedByMe, parents, owners(emailAddress), capabilities(canAcceptOwnership)", supportsAllDrives: "true" } });
       } catch (e) {
-        if (e.status !== 404 && e.status !== 403) throw e; // no access to this root: nothing of yours there
+        if (e.status !== 404 && e.status !== 403) throw e; // no access: nothing of yours there
+        return false;
       }
+      if (seen.has(f.id)) return [];
+      seen.add(f.id);
+      items.push({ ...f, path: "" });
+      if (f.mimeType !== FOLDER || folderPath.has(f.id)) return [];
+      folderPath.set(f.id, f.name);
+      foldersSeen++;
+      return [f.id];
     }
-    let foldersSeen = frontier.length;
-    while (frontier.length) {
-      const next = [];
-      for (let i = 0; i < frontier.length; i += PARENTS_PER_QUERY) {
-        const chunk = frontier.slice(i, i + PARENTS_PER_QUERY);
-        const q = `(${chunk.map((id) => `'${id}' in parents`).join(" or ")}) and trashed = false`;
-        const files = await listAll({ q, fields });
-        for (const f of files) {
-          if (seen.has(f.id)) continue;
-          seen.add(f.id);
-          const parent = (f.parents || []).find((p) => folderPath.has(p));
-          const path = parent ? folderPath.get(parent) : "";
-          items.push({ ...f, path, parent });
-          if (f.mimeType === FOLDER && !folderPath.has(f.id)) {
-            folderPath.set(f.id, path ? `${path} / ${f.name}` : f.name);
-            next.push(f.id);
-            foldersSeen++;
+
+    async function walk(frontier) {
+      while (frontier.length) {
+        const next = [];
+        for (let i = 0; i < frontier.length; i += PARENTS_PER_QUERY) {
+          const chunk = frontier.slice(i, i + PARENTS_PER_QUERY);
+          const q = `(${chunk.map((id) => `'${id}' in parents`).join(" or ")}) and trashed = false`;
+          const files = await listAll({ q, fields });
+          for (const f of files) {
+            if (seen.has(f.id)) continue;
+            seen.add(f.id);
+            const parent = (f.parents || []).find((p) => folderPath.has(p));
+            const path = parent ? folderPath.get(parent) : "";
+            items.push({ ...f, path, parent });
+            if (f.mimeType === FOLDER && !folderPath.has(f.id)) {
+              folderPath.set(f.id, path ? `${path} / ${f.name}` : f.name);
+              next.push(f.id);
+              foldersSeen++;
+            }
           }
+          onProgress(foldersSeen, items.length);
         }
-        onProgress(foldersSeen, items.length);
+        frontier = next;
       }
-      frontier = next;
     }
+
+    // 1. The roots, walked together as before.
+    const rootFolders = [];
+    for (const id of run.ROOT_FOLDER_IDS) {
+      const r = await openStart(id);
+      if (r === false) rootsMissed++; else rootFolders.push(...r);
+    }
+    await walk(rootFolders);
+    // 2. The extra start points. Anything already found from a root is skipped.
+    for (const id of [...(run.EXTRA_START_IDS || []), ...(run.CHECKED_ITEM_IDS || [])]) {
+      const r = await openStart(id);
+      if (r) await walk(r);
+    }
+    onProgress(foldersSeen, items.length);
     return items;
   }
 
@@ -326,7 +356,12 @@
 
     $("scan-status").textContent = `Checking folder access for ${plural(todo.length, "item", "items")} …`;
     ready = []; blocked = [];
-    const checks = await Promise.all(todo.map((f) => checkParent(f.parent || (f.parents || [])[0])));
+    // Items in CHECKED_ITEM_IDS: the owner can't open their folder, and transfer@'s access to it
+    // was checked by hand. Every other item keeps the folder check.
+    const checked = new Set(run.CHECKED_ITEM_IDS || []);
+    const checks = await Promise.all(todo.map((f) => checked.has(f.id)
+      ? { ok: true }
+      : checkParent(f.parent || (f.parents || [])[0])));
     todo.forEach((f, i) => (checks[i].ok ? ready : blocked).push({ ...f, reason: checks[i].reason }));
 
     let capped = 0;
@@ -348,6 +383,9 @@
       lines.push(accept
         ? "<p><strong>No pending requests right now.</strong></p>"
         : "<p><strong>There's nothing for you to hand over right now.</strong></p>");
+    }
+    if (!accept && !ready.length && !blocked.length && !alreadyCount && rootsMissed > 0) {
+      lines.push(`<p>This account can't open some of our folders, so we may have missed files. If you got an email from us, please reply to it or write to <a href="mailto:${esc(cfg.CONTACT)}">${esc(cfg.CONTACT)}</a>.</p>`);
     }
     if (alreadyCount) lines.push(`<p>${plural(alreadyCount, "item was", "items were")} already done earlier from this browser.</p>`);
     if (blocked.length) lines.push(`<p>${plural(blocked.length, "item", "items")} can't be handed over yet, see below. We'll take care of the folders.</p>`);
