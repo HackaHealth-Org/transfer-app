@@ -28,6 +28,9 @@
   const run = cfg.RUNS[runName];
   const mode = params.get("mode") === "accept" ? "accept" : "handover";
   const dryRun = !!(run && (run.DRY_RUN || params.get("dry") === "1"));
+  // ?n=<count> from the owner email: how many items we expect this owner to have.
+  const expectedRaw = Number(params.get("n"));
+  const expected = Number.isInteger(expectedRaw) && expectedRaw > 0 && expectedRaw <= 100000 ? expectedRaw : 0;
 
   // ---------- small helpers ----------
   const $ = (id) => document.getElementById(id);
@@ -384,8 +387,17 @@
         ? "<p><strong>No pending requests right now.</strong></p>"
         : "<p><strong>There's nothing for you to hand over right now.</strong></p>");
     }
-    if (!accept && !ready.length && !blocked.length && !alreadyCount && rootsMissed > 0) {
-      lines.push(`<p>This account can't open some of our folders, so we may have missed files. If you got an email from us, please reply to it or write to <a href="mailto:${esc(cfg.CONTACT)}">${esc(cfg.CONTACT)}</a>.</p>`);
+    if (!accept) {
+      const found = ready.length + blocked.length + alreadyCount + capped;
+      const contact = `<a href="mailto:${esc(cfg.CONTACT)}">${esc(cfg.CONTACT)}</a>`;
+      if (!found) {
+        lines.push(`<p>You're signed in as <strong>${esc(me.emailAddress)}</strong>. If our email went to a different Google account, sign out below and sign in with that one.</p>`);
+      }
+      if (expected && found < expected / 2) {
+        lines.push(`<p>Our email mentioned about ${plural(expected, "item", "items")}, but we found ${found}. We may have missed files. Please reply to our email or write to ${contact}.</p>`);
+      } else if (!found && rootsMissed > 0) {
+        lines.push(`<p>This account can't open some of our folders, so we may have missed files. If you got an email from us, please reply to it or write to ${contact}.</p>`);
+      }
     }
     if (alreadyCount) lines.push(`<p>${plural(alreadyCount, "item was", "items were")} already done earlier from this browser.</p>`);
     if (blocked.length) lines.push(`<p>${plural(blocked.length, "item", "items")} can't be handed over yet, see below. We'll take care of the folders.</p>`);

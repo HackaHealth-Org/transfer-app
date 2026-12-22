@@ -26,6 +26,7 @@ URL parameters:
 - `?run=local|test2|live` picks the run. The default is `live`; on `localhost` it's `local`.
 - `?dry=1` forces a dry run.
 - `?mode=accept` switches to accept mode.
+- `?n=<count>` is the number of items we expect the owner to have, from the owner email. If the page finds less than half of that, it asks the owner to get in touch. When it finds nothing, it always shows the signed-in address, in case the owner used another Google account.
 
 ## Run locally
 ```sh

@@ -1,6 +1,7 @@
 // Settings for the HackaHealth file handover app.
 // Nothing in this file is secret: the OAuth client ID is public by design.
 // Pick a run with ?run=<name> in the URL. Add ?dry=1 to only list, never change.
+// The owner email can add ?n=<number of items we expect>, so the page can warn if it finds far fewer.
 
 // The folders that move into the shared drive (guide Step 7), checked with GAM on 2026-12-21.
 // Readme, the folder-organisation sheet, the planning doc and the guide PDF are owned by
@@ -43,6 +44,7 @@ const CHECKED_ITEM_IDS = [
   "1vLUttpvwUrd91z8pB1qxjYSYAuuiAVPF",
   "1vLmFgKvMW3l6nHYmSQAWjSrBGcb3sytE",
   "1Afb7sXucO7aDgn026dS9mtqoYIKAfkVx422wCfMwQs0",
+  "14HferVvbWpcbHoenPjRQQmUCk_9UIwV2_TjjO3-HR9Y", // owner can only view the folder, so the app can't read its sharing
 ];
 
 window.HH_CONFIG = {
